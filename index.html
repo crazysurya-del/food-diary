@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NCP Food Intake Diary | Iron Deficiency Anemia Research</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{--blue:#0D6EFD;--teal:#0AA2A0} body{background:#F4F7FA;font-family:'Segoe UI',sans-serif;padding-bottom:80px}
+.topbar{background:linear-gradient(90deg,var(--blue),var(--teal));color:#fff}
+.card{border:none;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+.btn-primary{background:var(--blue);border:none}.btn-teal{background:var(--teal);color:#fff;border:none}
+.form-control,.form-select{border-radius:12px;padding:11px}.step{display:none}.step.active{display:block}
+.stat{border-left:5px solid var(--teal)} .stat.blue{border-color:var(--blue)}
+.ring{width:112px;height:112px;border-radius:50%;background:conic-gradient(#fff 0 var(--p,0%),rgba(255,255,255,.3) var(--p,0%) 100%);display:flex;align-items:center;justify-content:center}
+.ring-inner{width:88px;height:88px;border-radius:50%;background:#0AA2A0;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #eee;display:flex;justify-content:space-around;padding:10px 0;z-index:99}
+.bottom-nav button{border:none;background:none;font-size:13px}.bottom-nav .active{color:var(--blue);font-weight:700}
+.timeline-item{display:flex;gap:10px;align-items:center;padding:10px;border-left:3px solid var(--teal);margin-left:8px;background:#fff;border-radius:0 12px 12px 0;margin-bottom:8px}
+@media(max-width:576px){.container{padding:10px}}
+</style></head>
+<body>
+<div class="topbar py-3"><div class="container d-flex justify-content-between align-items-center">
+<div><h5 class="mb-0 fw-bold">🥗 Daily Food Intake Diary</h5><small>NCP-Based • Iron Deficiency Anemia • College Girls • Anonymous</small></div>
+<button id="logoutBtn" class="btn btn-light btn-sm d-none" onclick="logout()">Logout</button></div></div>
+
+<div class="container py-3">
+
+<!-- LOGIN -->
+<div id="view-login" class="row justify-content-center"><div class="col-md-5"><div class="card"><div class="card-body p-4">
+<h5 class="fw-bold text-primary">Participant Login</h5><p class="text-muted small">No name / email needed. Use Participant Code only.</p>
+<div id="loginErr" class="alert alert-danger d-none"></div>
+<label>Participant Code</label><input id="loginCode" class="form-control" placeholder="e.g. ANM001">
+<label class="mt-2">Password</label><input id="loginPass" type="password" class="form-control" placeholder="••••••">
+<button class="btn btn-primary w-100 mt-3" onclick="doLogin()">Login as Participant →</button>
+<hr><p class="text-center small">Researcher?</p>
+<label>Admin Username</label><input id="adminUser" class="form-control" value="researcher">
+<label class="mt-2">Admin Password</label><input id="adminPass" type="password" class="form-control" value="admin123">
+<button class="btn btn-teal w-100 mt-2" onclick="doAdminLogin()">Login as Admin / Researcher</button>
+<div class="alert alert-light small mt-3">Demo: Participant <b>ANM001 / pass123</b> • Admin <b>researcher / admin123</b></div>
+</div></div></div></div>
+
+<!-- DASHBOARD - INNOVATIVE -->
+<div id="view-dashboard" class="d-none">
+<div class="card p-3" style="background:linear-gradient(135deg,#0D6EFD,#0AA2A0);color:#fff"><div class="d-flex justify-content-between align-items-center">
+<div><small>Today's Iron Score</small><h1 class="fw-bold mb-0"><span id="ironScore">0</span>%</h1><small><span id="ironMg">0</span> / 18 mg goal • Avg <span id="avgIron">0</span> mg</small><br><span class="badge bg-white text-dark mt-2" id="insightBadge">🌱 Keep going!</span></div>
+<div class="ring" id="ringEl"><div class="ring-inner"><b id="ringScore">0%</b><small>Iron-rich</small></div></div>
+</div><div class="mt-2 small">Hb Baseline: <b id="hbTxt">-</b> • Code: <b id="dashCode2">-</b></div></div>
+
+<div class="card mt-3 p-3"><div class="d-flex justify-content-between"><h6>🔥 Weekly Streak</h6><span><b id="streakTxt">0-day streak</b></span></div>
+<div id="streakRow" class="d-flex gap-2 mt-2 justify-content-between flex-wrap"></div>
+<div class="mt-3"><small>Iron Intake This Week (mg) — Real Data</small><div id="weekChart" class="d-flex align-items-end gap-2 mt-2" style="height:100px"></div></div></div>
+
+<div class="card mt-3 p-3"><h6>🍽️ Today's Meals Timeline</h6><div id="timeline"></div>
+<button class="btn btn-primary w-100 mt-2" onclick="startDiary()">+ Add Meal / Fill Today's Diary</button></div>
+
+<div class="row g-2 mt-2"><div class="col-6"><div class="card p-3"><h6>💧 Hydration</h6><h5 id="hydTxt">6 / 8 glasses</h5><div id="hydDots" class="fs-5"></div><button class="btn btn-sm btn-teal mt-2" onclick="addWater()">+ Add Glass</button></div></div>
+<div class="col-6"><div class="card p-3"><h6>🏆 Badges</h6><div id="badges" class="d-flex gap-1 flex-wrap"></div><small class="text-muted d-block mt-1">Log 7 days to unlock Iron Pro</small></div></div></div>
+
+<div class="card mt-3 p-3"><div class="d-flex justify-content-between"><h6 class="fw-bold mb-0">Submission History</h6><input id="histSearch" class="form-control form-control-sm w-auto" placeholder="Search date..." oninput="renderHist()"></div>
+<table class="table table-hover mt-2"><thead><tr><th>Date</th><th>Day</th><th>Iron</th><th>Status</th><th>Action</th></tr></thead><tbody id="histBody"></tbody></table></div>
+</div>
+
+<!-- DIARY WIZARD -->
+<div id="view-diary" class="d-none"><div class="card"><div class="card-body">
+<div class="d-flex justify-content-between"><div><h5 class="fw-bold text-primary mb-0">Daily Food Diary</h5><small id="diaryMeta" class="text-muted"></small></div><button class="btn btn-outline-secondary btn-sm" onclick="showView('view-dashboard');loadMe()">← Dashboard</button></div>
+<div class="progress my-3" style="height:10px"><div id="prog" class="progress-bar" style="width:10%;background:#0AA2A0"></div></div>
+<p class="small">Step <b id="stepLabel">1</b> of 10 • <span id="stepName">Participant Details</span> • <span id="liveIron" class="badge bg-success">Live Iron: 0 mg</span></p>
+<form id="diaryForm" onsubmit="return false">
+<div class="step active" data-step="1"><h6>1. Participant Details</h6><div class="row g-2">
+<div class="col-6"><label>Date</label><input name="s1_date" type="date" class="form-control" id="f_date" readonly></div>
+<div class="col-6"><label>Day (Auto)</label><input name="s1_day" class="form-control" id="f_day" readonly></div>
+<div class="col-6"><label>Age</label><input name="s1_age" type="number" class="form-control"></div>
+<div class="col-6"><label>College Year</label><select name="s1_year" class="form-select"><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>PG</option></select></div>
+<div class="col-6"><label>Stay</label><select name="s1_stay" class="form-select"><option>Hostel</option><option>Day Scholar</option><option>PG</option><option>Home</option></select></div>
+<div class="col-6"><label>Menstruating Today?</label><select name="s1_menstrual" class="form-select"><option>No</option><option>Yes</option><option>Prefer not to say</option></select></div>
+<div class="col-12"><label>Health Today</label><select name="s1_health" class="form-select"><option>Good</option><option>Average</option><option>Tired / Weak</option><option>Sick</option></select></div></div></div>
+
+<div class="step" data-step="2"><h6>2. Early Morning Intake</h6>
+<label>Time</label><input name="s2_time" type="time" class="form-control">
+<label class="mt-2">Consumed?</label><select name="s2_consumed" class="form-select"><option>Yes</option><option>No</option><option>Only Water</option></select>
+<label class="mt-2">🔍 Smart Food Search (shows Iron)</label><input list="foodList" name="s2_item" class="form-control" placeholder="Type Palak, Dates, Ragi..." oninput="showIron(this.value)">
+<label class="mt-2">Quantity</label><div class="row g-2"><div class="col-6"><input name="s2_qty" class="form-control"></div><div class="col-6"><select name="s2_unit" class="form-select"><option>Glass</option><option>Cup</option><option>Bowl</option><option>Piece</option><option>Spoon</option></select></div></div>
+<div class="form-check mt-2"><input name="s2_iron" type="checkbox" value="yes" class="form-check-input"><label class="form-check-label">Iron-rich?</label></div>
+<textarea name="s2_notes" class="form-control mt-2" placeholder="Notes"></textarea></div>
+
+<div class="step" data-step="3"><h6>3. Breakfast</h6>
+<label>Time</label><input name="s3_time" type="time" class="form-control">
+<label class="mt-2">🔍 Smart Food Search</label><input list="foodList" name="s3_main" class="form-control" placeholder="Idli, Dosa, Ragi, Poha..." oninput="showIron(this.value)">
+<label class="mt-2">Side / Sambar</label><input name="s3_side" class="form-control">
+<label class="mt-2">Beverage</label><select name="s3_drink" class="form-select"><option>None</option><option>Milk</option><option>Tea</option><option>Coffee</option><option>Juice</option><option>Buttermilk</option></select>
+<div class="row g-2 mt-1"><div class="col-6"><label>Quantity</label><input name="s3_qty" class="form-control"></div><div class="col-6"><label>Where?</label><select name="s3_place" class="form-select"><option>Home</option><option>Hostel Mess</option><option>Canteen</option><option>Outside</option><option>Skipped</option></select></div></div>
+<div class="form-check mt-2"><input name="s3_iron" type="checkbox" value="yes" class="form-check-input"><label class="form-check-label">Iron-rich breakfast?</label></div>
+<textarea name="s3_notes" class="form-control mt-2" placeholder="Notes"></textarea></div>
+
+<div class="step" data-step="4"><h6>4. Mid-Morning Snack</h6>
+<label>Time</label><input name="s4_time" type="time" class="form-control">
+<label class="mt-2">Snack</label><input list="foodList" name="s4_item" class="form-control" placeholder="Fruit, Sundal, Nuts" oninput="showIron(this.value)">
+<label class="mt-2">Fruit?</label><select name="s4_fruit" class="form-select"><option>No</option><option>Banana</option><option>Apple</option><option>Orange / Guava (Vitamin C)</option><option>Pomegranate</option><option>Other</option></select>
+<label class="mt-2">Quantity</label><input name="s4_qty" class="form-control">
+<div class="form-check mt-2"><input name="s4_iron" type="checkbox" value="yes" class="form-check-input"><label class="form-check-label">Iron / Vitamin C rich?</label></div>
+<textarea name="s4_notes" class="form-control mt-2" placeholder="Notes"></textarea></div>
+
+<div class="step" data-step="5"><h6>5. Lunch</h6>
+<label>Time</label><input name="s5_time" type="time" class="form-control">
+<label class="mt-2">Main</label><select name="s5_main" class="form-select"><option>White Rice</option><option>Brown / Millet Rice</option><option>Chapati</option><option>Biryani / Fried Rice</option><option>Curd Rice</option><option>Skipped</option></select>
+<label class="mt-2">Vegetables / Greens 🔍</label><input list="foodList" name="s5_veg" class="form-control" placeholder="Keerai, Beans, Beetroot..." oninput="showIron(this.value)">
+<label class="mt-2">Protein</label><select name="s5_protein" class="form-select"><option>Dal / Sambar</option><option>Egg</option><option>Chicken / Fish</option><option>Soya / Paneer</option><option>None</option></select>
+<label class="mt-2">Curd?</label><select name="s5_curd" class="form-select"><option>No</option><option>Yes</option></select>
+<label class="mt-2">Quantity</label><input name="s5_qty" class="form-control">
+<div class="form-check mt-2"><input name="s5_iron" type="checkbox" value="yes" class="form-check-input"><label class="form-check-label">Ate greens / iron-rich?</label></div>
+<textarea name="s5_notes" class="form-control mt-2" placeholder="Notes"></textarea></div>
+
+<div class="step" data-step="6"><h6>6. Evening Snack</h6>
+<label>Time</label><input name="s6_time" type="time" class="form-control">
+<label class="mt-2">Snack</label><input name="s6_item" class="form-control" placeholder="Tea + Biscuit, Bajji, Puffs">
+<label class="mt-2">Beverage</label><select name="s6_drink" class="form-select"><option>Tea</option><option>Coffee</option><option>Milk</option><option>Juice</option><option>None</option></select>
+<label class="mt-2">Quantity</label><input name="s6_qty" class="form-control">
+<textarea name="s6_notes" class="form-control mt-2" placeholder="Notes"></textarea></div>
+
+<div class="step" data-step="7"><h6>7. Dinner</h6>
+<label>Time</label><input name="s7_time" type="time" class="form-control">
+<label class="mt-2">Main</label><input list="foodList" name="s7_main" class="form-control" placeholder="Chapati, Dosa, Rice, Idli" oninput="showIron(this.value)">
+<label class="mt-2">Side Dish</label><input name="s7_side" class="form-control">
+<label class="mt-2">Quantity</label><input name="s7_qty" class="form-control">
+<label class="mt-2">With Whom?</label><select name="s7_with" class="form-select"><option>Alone</option><option>With Friends</option><option>With Family</option><option>Hostel Mess</option></select>
+<div class="form-check mt-2"><input name="s7_iron" type="checkbox" value="yes" class="form-check-input"><label class="form-check-label">Iron-rich dinner?</label></div>
+<textarea name="s7_notes" class="form-control mt-2" placeholder="Notes"></textarea></div>
+
+<div class="step" data-step="8"><h6>8. Additional Food & Beverage</h6>
+<label>Water (Glasses)</label><input name="s8_water" type="number" class="form-control" value="6" min="0" max="20">
+<label class="mt-2">Tea / Coffee Total Cups</label><input name="s8_tea" type="number" class="form-control" value="1">
+<label class="mt-2">Junk / Packaged Food</label><textarea name="s8_junk" class="form-control" placeholder="Chips, Chocolate, Soft drink"></textarea>
+<label class="mt-2">Late Night Snack</label><input name="s8_late" class="form-control">
+<label class="mt-2">Supplement</label><select name="s8_supp" class="form-select"><option>None</option><option>Iron Tablet</option><option>Folic Acid</option><option>Iron + Folic Acid</option><option>Vitamin C</option><option>Other</option></select>
+<label class="mt-2">Took Supplement Today?</label><select name="s8_supp_taken" class="form-select"><option>Not Applicable</option><option>Yes</option><option>No - Forgot</option></select></div>
+
+<div class="step" data-step="9"><h6>9. Daily Food Habits (NCP Behaviour)</h6>
+<label>Skipped Meals?</label><div class="d-flex gap-3"><label><input name="s9_skip" type="checkbox" value="Breakfast"> Breakfast</label><label><input name="s9_skip" type="checkbox" value="Lunch"> Lunch</label><label><input name="s9_skip" type="checkbox" value="Dinner"> Dinner</label></div>
+<label class="mt-2">Tea/Coffee WITH Meals? (Blocks Iron)</label><select name="s9_tea_meal" class="form-select"><option>No</option><option>Yes - Breakfast</option><option>Yes - Lunch</option><option>Yes - Dinner</option></select>
+<label class="mt-2">Vitamin C Source? (Lemon, Orange, Guava, Amla)</label><select name="s9_vitc" class="form-select"><option>Yes</option><option>No</option></select>
+<label class="mt-2">Ate Green Leafy Vegetables?</label><select name="s9_greens" class="form-select"><option>Yes</option><option>No</option></select>
+<label class="mt-2">Physical Activity</label><select name="s9_activity" class="form-select"><option>Sedentary</option><option>Light Walk</option><option>Moderate</option><option>Active / Sports</option></select>
+<label class="mt-2">Sleep Hours</label><input name="s9_sleep" type="number" class="form-control" value="7">
+<label class="mt-2">Symptoms</label><div class="d-flex flex-wrap gap-2"><label><input name="s9_symptom" type="checkbox" value="Tired"> Tired</label><label><input name="s9_symptom" type="checkbox" value="Dizzy"> Dizzy</label><label><input name="s9_symptom" type="checkbox" value="Headache"> Headache</label><label><input name="s9_symptom" type="checkbox" value="Pale Skin"> Pale</label><label><input name="s9_symptom" type="checkbox" value="None"> None</label></div></div>
+
+<div class="step" data-step="10"><h6>10. Additional Comments</h6>
+<textarea name="s10_comments" class="form-control" rows="5" placeholder="Difficulty, cravings, fasting, illness, message for researcher..."></textarea>
+<label class="mt-2">Overall Appetite</label><select name="s10_appetite" class="form-select"><option>Good</option><option>Average</option><option>Poor</option></select>
+<label class="mt-2">Confidence to follow iron-rich diet tomorrow?</label><select name="s10_confidence" class="form-select"><option>Very Confident</option><option>Somewhat Confident</option><option>Not Confident</option></select>
+<div class="alert alert-info small mt-3">By submitting, you confirm this is your true intake. No name/email is stored.</div></div>
+
+<div class="d-flex justify-content-between mt-4 flex-wrap gap-2">
+<button type="button" id="prevBtn" class="btn btn-outline-primary" onclick="goStep(cur-1)">← Previous</button>
+<button type="button" class="btn btn-warning" onclick="saveDiary('draft')">Save Draft</button>
+<button type="button" id="nextBtn" class="btn btn-primary" onclick="goStep(cur+1)">Next →</button>
+<button type="button" id="submitBtn" class="btn btn-success d-none" onclick="saveDiary('submit')">✓ Submit Diary</button>
+</div>
+<small id="ironHint" class="text-success fw-bold d-block mt-2"></small>
+</form></div></div></div>
+
+<!-- VIEW DIARY -->
+<div id="view-diary-view" class="d-none"><div class="card"><div class="card-body"><h5 id="viewTitle"></h5><div id="viewBody"></div><button class="btn btn-primary mt-3" onclick="backFromView()">Back</button></div></div></div>
+
+<!-- ADMIN -->
+<div id="view-admin" class="d-none">
+<div class="row g-3"><div class="col-6 col-md-3"><div class="card stat"><div class="card-body"><small>Participants</small><h4 id="stP">0</h4></div></div></div>
+<div class="col-6 col-md-3"><div class="card stat blue"><div class="card-body"><small>Total Diaries</small><h4 id="stD">0</h4></div></div></div>
+<div class="col-6 col-md-3"><div class="card stat"><div class="card-body"><small>Submitted</small><h4 id="stS">0</h4></div></div></div>
+<div class="col-6 col-md-3"><div class="card stat"><div class="card-body"><small>Avg Iron mg</small><h4 id="stIron">0</h4></div></div></div>
+<div class="col-12"><div class="card stat"><div class="card-body"><small>Adherence</small><h5 id="stAdh">0%</h5><div class="progress"><div id="adhBar" class="progress-bar bg-success" style="width:0%"></div></div></div></div></div></div>
+
+<div class="card mt-3"><div class="card-body"><h6 class="fw-bold">Add Participant (Real Data)</h6><div class="row g-2">
+<div class="col-6 col-md-2"><input id="npCode" class="form-control" placeholder="Code ANM101"></div>
+<div class="col-6 col-md-2"><input id="npPass" class="form-control" value="pass123"></div>
+<div class="col-6 col-md-2"><input id="npAge" type="number" class="form-control" value="19"></div>
+<div class="col-6 col-md-2"><select id="npYear" class="form-select"><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>PG</option></select></div>
+<div class="col-6 col-md-2"><select id="npGroup" class="form-select"><option>Intervention</option><option>Control</option></select></div>
+<div class="col-6 col-md-2"><input id="npHb" type="number" step="0.1" class="form-control" placeholder="Baseline Hb"></div>
+<div class="col-12"><button class="btn btn-primary" onclick="addParticipant()">+ Add Participant</button>
+<a class="btn btn-success" href="/api/admin/export/excel">⬇ Export Excel</a><a class="btn btn-outline-success" href="/api/admin/export/csv">⬇ Export CSV</a></div>
+<div class="col-12"><label class="small">Bulk Import Real Participants CSV (Columns: ParticipantCode, Age, Year, Group, Baseline_Hb)</label><input type="file" id="csvFile" class="form-control"><button class="btn btn-teal mt-2" onclick="importCSV()">Upload CSV</button></div></div></div></div>
+
+<div class="card mt-3"><div class="card-body"><div class="d-flex gap-2 flex-wrap"><h6 class="fw-bold me-auto">Participants</h6><input id="adminSearch" class="form-control w-auto" placeholder="Search code..." oninput="loadAdmin()"><select id="adminGroup" class="form-select w-auto" onchange="loadAdmin()"><option value="">All Groups</option><option>Intervention</option><option>Control</option></select></div>
+<div class="table-responsive"><table class="table table-hover mt-2"><thead><tr><th>Code</th><th>Age / Year</th><th>Group</th><th>Hb</th><th>Avg Iron</th><th>Diaries</th><th>Actions</th></tr></thead><tbody id="adminPartBody"></tbody></table></div></div></div>
+
+<div class="card mt-3"><div class="card-body"><h6 class="fw-bold">Recent Diaries — Real Data</h6><table class="table"><thead><tr><th>Code</th><th>Date</th><th>Day</th><th>Iron</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminRecentBody"></tbody></table></div></div>
+</div>
+
+</div>
+<datalist id="foodList"><option value="Palak / Keerai - 3.2 mg"><option value="Dates (2) - 1.8 mg"><option value="Ragi Dosa - 2.1 mg"><option value="Egg - 1.8 mg"><option value="Chana Sundal - 2.4 mg"><option value="Guava - 0.8 mg + Vit C"><option value="Beetroot - 1.8 mg"><option value="Pomegranate - 1.5 mg"><option value="Dal / Sambar - 2.0 mg"></datalist>
+<p class="text-center text-muted small mt-4">Research Use Only • No names or emails • Local SQLite • http://127.0.0.1:8000</p>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav" id="bottomNav" style="display:none"><button onclick="showView('view-dashboard');loadMe()">🏠 Home</button><button onclick="startDiary()">➕ Diary</button><button onclick="showView('view-dashboard');loadMe()">📊 Insights</button><button onclick="loadAdmin()">🧑‍🔬 Admin</button></div>
+
+<script>
+let cur=1, currentDiaryId=null, me=null, isAdmin=false, historyData=[];
+const stepNames=["Participant Details","Early Morning","Breakfast","Mid-Morning","Lunch","Evening Snack","Dinner","Additional Intake","Daily Habits","Additional Comments"];
+function showView(id){['view-login','view-dashboard','view-diary','view-admin','view-diary-view'].forEach(v=>document.getElementById(v).classList.add('d-none'));document.getElementById(id).classList.remove('d-none');document.getElementById('logoutBtn').classList.toggle('d-none',id==='view-login');document.getElementById('bottomNav').style.display=(id==='view-login'?'none':'flex');window.scrollTo(0,0)}
+function goStep(n){if(n<1||n>10)return;cur=n;document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));document.querySelector(`[data-step="${n}"]`).classList.add('active');document.getElementById('prog').style.width=(n*10)+'%';document.getElementById('stepLabel').innerText=n;document.getElementById('stepName').innerText=stepNames[n-1];document.getElementById('prevBtn').style.visibility=n==1?'hidden':'visible';document.getElementById('nextBtn').classList.toggle('d-none',n==10);document.getElementById('submitBtn').classList.toggle('d-none',n!=10);updateLiveIron()}
+function showIron(v){ if(v && v.includes('mg')) document.getElementById('ironHint').innerText='✅ '+v+' • Great for Iron!'; updateLiveIron(); }
+function collect(){let out={};for(let i=1;i<=10;i++){let o={};document.querySelectorAll(`[data-step="${i}"] [name]`).forEach(el=>{let key=el.name.replace(/^s\d+_/,'');if(el.type==='checkbox'){if(el.checked){o[key]=o[key]?o[key]+', '+el.value:el.value}}else o[key]=el.value});out[i]=o}return out}
+function updateLiveIron(){ let text=JSON.stringify(collect()).toLowerCase(); let map={palak:3.2,keerai:3.2,dates:1.8,ragi:2.1,egg:1.8,chana:2.4,sundal:2.4,guava:0.8,dal:2,pomegranate:1.5,beetroot:1.8}; let t=0; for(let k in map) if(text.includes(k)) t+=map[k]; document.getElementById('liveIron').innerText='Live Iron: '+t.toFixed(1)+' mg'; }
+function fillForm(data){for(let i=1;i<=10;i++){let o=data[i]||{};document.querySelectorAll(`[data-step="${i}"] [name]`).forEach(el=>{let key=el.name.replace(/^s\d+_/,'');if(el.type==='checkbox'){el.checked=(o[key]||'').includes(el.value)}else if(o[key]!=null) el.value=o[key]})}}
+async function doLogin(){let r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('loginCode').value,password:document.getElementById('loginPass').value})});let j=await r.json();if(!j.ok){document.getElementById('loginErr').classList.remove('d-none');document.getElementById('loginErr').innerText=j.msg||'Login failed';return}isAdmin=false;loadMe()}
+async function doAdminLogin(){let r=await fetch('/api/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('adminUser').value,password:document.getElementById('adminPass').value})});let j=await r.json();if(!j.ok){document.getElementById('loginErr').classList.remove('d-none');document.getElementById('loginErr').innerText='Invalid admin';return}isAdmin=true;loadAdmin()}
+async function logout(){await fetch('/api/logout',{method:'POST'});showView('view-login')}
+async function loadMe(){let r=await fetch('/api/me');if(!r.ok){showView('view-login');return}me=await r.json();document.getElementById('dashCode2').innerText=me.code;document.getElementById('hbTxt').innerText=me.baseline_hb?me.baseline_hb+' g/dL':'Not set';historyData=me.history;renderHist();loadInnovative();showView('view-dashboard')}
+async function loadInnovative(){let r=await fetch('/api/analytics/me');let j=await r.json();if(!j.ok)return;let score=j.today_score||0;document.getElementById('ironScore').innerText=score;document.getElementById('ringScore').innerText=score+'%';document.getElementById('ringEl').style.setProperty('--p',score+'%');document.getElementById('ironMg').innerText=j.today_iron;document.getElementById('avgIron').innerText=j.avg_iron;document.getElementById('streakTxt').innerText=j.streak+'-day streak';document.getElementById('insightBadge').innerText=j.avg_iron>=12?'📈 Iron intake ↑ '+j.avg_iron+' mg avg — Great!':'🌱 Add greens + Vitamin C to boost iron';document.getElementById('streakRow').innerHTML=j.weekly.length?j.weekly.map(w=>`<div class="text-center"><div class="rounded-circle ${w.score>=50?'bg-success':'bg-secondary'} text-white d-flex align-items-center justify-content-center" style="width:38px;height:38px">${w.day}</div><small>${w.iron} mg</small></div>`).join(''):'<span class="text-muted small">No submitted diaries yet — fill today!</span>';document.getElementById('weekChart').innerHTML=j.weekly.length?j.weekly.map(w=>`<div class="flex-fill text-center"><div style="height:${Math.min(90,w.iron*5)}px;background:linear-gradient(#0D6EFD,#0AA2A0);border-radius:8px 8px 0 0"></div><small>${w.day}<br>${w.iron}</small></div>`).join(''):'<span class="text-muted small">Chart will appear after submissions</span>';document.getElementById('hydTxt').innerText=(j.water||6)+' / 8 glasses';document.getElementById('hydDots').innerText='💧'.repeat(Math.min(8,j.water||6))+'🤍'.repeat(Math.max(0,8-(j.water||6)));document.getElementById('badges').innerHTML=j.badges.length?j.badges.map(b=>`<span class="badge bg-warning text-dark">${b}</span>`).join(''):'<span class="text-muted small">No badges yet</span>';document.getElementById('timeline').innerHTML=`<div class="timeline-item"><span>🌅</span><div><b>Breakfast</b><div class="small text-muted">Add via diary wizard</div></div><span class="ms-auto badge bg-success-subtle text-success">Fe</span></div><div class="timeline-item"><span>☀️</span><div><b>Lunch</b><div class="small text-muted">Greens + Vitamin C = best absorption</div></div><span class="ms-auto badge bg-success-subtle text-success">Fe</span></div><div class="timeline-item"><span>🌙</span><div><b>Dinner</b><div class="small text-muted">Avoid tea with meals</div></div><span class="ms-auto badge bg-success-subtle text-success">Fe</span></div>`}
+function renderHist(){let q=(document.getElementById('histSearch').value||'').toLowerCase();document.getElementById('histBody').innerHTML=historyData.filter(h=>h.date.includes(q)).map(h=>`<tr><td>${h.date}</td><td>${h.day}</td><td><b>${h.iron_mg||0} mg</b> (${h.iron_score||0}%)</td><td><span class="badge ${h.status==='submitted'?'bg-success':'bg-warning text-dark'}">${h.status}</span></td><td><button class="btn btn-sm btn-outline-primary" onclick="viewDiary(${h.id})">View</button> ${h.status==='draft'?`<button class="btn btn-sm btn-warning" onclick="openDiary(${h.id},'${h.date}','${h.day}')">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan=5 class=text-muted>No diaries yet</td></tr>'}
+async function startDiary(){let r=await fetch('/api/diary/new',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});let j=await r.json();openDiary(j.id,j.date,j.day)}
+async function openDiary(id,date,day){currentDiaryId=id;document.getElementById('f_date').value=date;document.getElementById('f_day').value=day;document.getElementById('diaryMeta').innerText=date+' • '+day+' • Code: '+(me?me.code:'');let r=await fetch('/api/diary/'+id);let j=await r.json();if(j.ok) fillForm(j.data);document.querySelectorAll('#diaryForm input, #diaryForm select, #diaryForm textarea').forEach(el=>{if(el.name!=='s1_date'&&el.name!=='s1_day') el.disabled=(j.status==='submitted')});goStep(1);showView('view-diary')}
+async function saveDiary(action){let body={sections:collect(),action};let r=await fetch('/api/diary/save/'+currentDiaryId,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j=await r.json();if(!j.ok){alert(j.msg||'Save failed');return}alert(action==='submit'?'✓ Diary Submitted! Iron: '+j.iron_mg+' mg ('+j.iron_score+'%)':'Draft Saved');loadMe()}
+async function addWater(){let r=await fetch('/api/water/add',{method:'POST'});let j=await r.json();document.getElementById('hydTxt').innerText=j.water+' / 8 glasses';loadInnovative()}
+async function viewDiary(id){let r=await fetch('/api/diary/'+id);let j=await r.json();if(!j.ok){alert('Not found');return}document.getElementById('viewTitle').innerText=`Diary - ${j.date} (${j.day}) - ${j.code} - ${j.status} - Iron ${j.iron_mg} mg (${j.iron_score}%)`;let html='';for(let i=1;i<=10;i++){html+=`<div class="border rounded p-3 mb-2"><h6>${i}. ${stepNames[i-1]}</h6>`;let o=j.data[i]||{};if(Object.keys(o).length===0) html+='<span class="text-muted small">No data</span>';for(let k in o) html+=`<div class="small"><b>${k}:</b> ${o[k]}</div>`;html+='</div>'}document.getElementById('viewBody').innerHTML=html;showView('view-diary-view')}
+function backFromView(){if(isAdmin) loadAdmin(); else loadMe()}
+async function loadAdmin(){let q=document.getElementById('adminSearch').value||'';let g=document.getElementById('adminGroup').value||'';let r=await fetch(`/api/admin/data?search=${encodeURIComponent(q)}&group=${encodeURIComponent(g)}`);if(!r.ok){showView('view-login');return}let j=await r.json();document.getElementById('stP').innerText=j.stats.total_participants;document.getElementById('stD').innerText=j.stats.total_diaries;document.getElementById('stS').innerText=j.stats.submitted;document.getElementById('stIron').innerText=j.stats.avg_iron+' mg';document.getElementById('stAdh').innerText=j.stats.adherence+'% Adherence';document.getElementById('adhBar').style.width=j.stats.adherence+'%';document.getElementById('adminPartBody').innerHTML=j.participants.map(p=>`<tr><td><b>${p.code}</b> ${p.active?'':'<span class="badge bg-secondary">Inactive</span>'}</td><td>${p.age} yrs • ${p.year}</td><td>${p.group}</td><td>${p.baseline_hb||'-'} → ${p.post_hb||'-'}</td><td><b>${p.avg_iron} mg</b></td><td>${p.submitted} / ${p.diaries}</td><td><button class="btn btn-sm btn-outline-primary" onclick="editP(${p.id},${p.age},'${p.year}','${p.group}',${p.active},${p.baseline_hb||0},${p.post_hb||0})">Edit</button> <button class="btn btn-sm btn-outline-warning" onclick="resetP(${p.id})">Reset</button> <button class="btn btn-sm btn-outline-danger" onclick="delP(${p.id},'${p.code}')">Delete</button></td></tr>`).join('');document.getElementById('adminRecentBody').innerHTML=j.recent.map(d=>`<tr><td>${d.code}</td><td>${d.date}</td><td>${d.day}</td><td><b>${d.iron_mg} mg</b></td><td><span class="badge ${d.status==='submitted'?'bg-success':'bg-warning text-dark'}">${d.status}</span></td><td><button class="btn btn-sm btn-outline-primary" onclick="viewDiary(${d.id})">View</button> <button class="btn btn-sm btn-outline-danger" onclick="delDiary(${d.id})">Delete</button></td></tr>`).join('');showView('view-admin')}
+async function addParticipant(){let r=await fetch('/api/admin/participant/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.getElementById('npCode').value,password:document.getElementById('npPass').value,age:document.getElementById('npAge').value,year:document.getElementById('npYear').value,group:document.getElementById('npGroup').value,baseline_hb:document.getElementById('npHb').value})});let j=await r.json();if(!j.ok){alert(j.msg||'Failed');return}alert('Participant added');document.getElementById('npCode').value='';loadAdmin()}
+async function importCSV(){let f=document.getElementById('csvFile').files[0];if(!f){alert('Select CSV file');return}let fd=new FormData();fd.append('file',f);let r=await fetch('/api/admin/import-csv',{method:'POST',body:fd});let j=await r.json();alert('Imported '+j.added+' participants');loadAdmin()}
+async function editP(id,age,year,group,active,bhb,phb){let na=prompt('Age',age);if(na==null)return;let ny=prompt('Year',year);let ng=prompt('Group (Intervention/Control)',group);let nb=prompt('Baseline Hb',bhb||'');let np=prompt('Post Hb',phb||'');let ac=confirm('Active? OK=Active');await fetch('/api/admin/participant/edit/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({age:na,year:ny||year,group:ng||group,active:ac,baseline_hb:nb,post_hb:np})});loadAdmin()}
+async function resetP(id){let np=prompt('New password');if(!np)return;await fetch('/api/admin/participant/reset/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({new_password:np})});alert('Password reset')}
+async function delP(id,code){if(!confirm('Delete '+code+' and ALL diaries?'))return;await fetch('/api/admin/participant/delete/'+id,{method:'POST'});loadAdmin()}
+async function delDiary(id){if(!confirm('Delete this diary?'))return;await fetch('/api/admin/diary/delete/'+id,{method:'POST'});loadAdmin()}
+</script>
+</body></html>
